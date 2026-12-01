@@ -67,17 +67,10 @@ class UpdateService {
     final file = File('${dir.path}/bk_pos_update.apk');
 
     try {
-      // ==========================================
-      // 1. Hapus APK update sebelumnya
-      // ==========================================
 
       if (await file.exists()) {
         await file.delete();
       }
-
-      // ==========================================
-      // 2. Download APK terbaru
-      // ==========================================
 
       await Dio().download(
         apkUrl,
@@ -88,10 +81,6 @@ class UpdateService {
           }
         },
       );
-
-      // ==========================================
-      // 3. Pastikan APK berhasil didownload
-      // ==========================================
 
       if (!await file.exists()) {
         throw Exception('File APK tidak ditemukan');
@@ -104,26 +93,17 @@ class UpdateService {
       }
 
       debugPrint('APK downloaded: ${file.path}');
-
       debugPrint('APK size: $fileSize bytes');
-
-      // ==========================================
-      // 4. Buka Android Installer
-      // ==========================================
+ 
 
       final result = await OpenFilex.open(file.path);
 
       debugPrint('Installer result: ${result.type}');
-
       debugPrint('Installer message: ${result.message}');
 
       if (result.type != ResultType.done) {
         throw Exception('Gagal membuka installer: ${result.message}');
       }
-
-      // ==========================================
-      // 5. Cleanup APK temporary
-      // ==========================================
 
       Future.delayed(const Duration(seconds: 15), () async {
         try {
@@ -137,8 +117,6 @@ class UpdateService {
         }
       });
     } catch (e) {
-      // Kalau download gagal,
-      // hapus file APK yang mungkin setengah terdownload.
 
       try {
         if (await file.exists()) {

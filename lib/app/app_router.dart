@@ -8,17 +8,13 @@ import '../features/auth/provider/auth_provider.dart';
 import '../features/update/service/update_service.dart';
 
 class AppRouter extends ConsumerStatefulWidget {
-  const AppRouter({
-    super.key,
-  });
+  const AppRouter({super.key});
 
   @override
-  ConsumerState<AppRouter> createState() =>
-      _AppRouterState();
+  ConsumerState<AppRouter> createState() => _AppRouterState();
 }
 
 class _AppRouterState extends ConsumerState<AppRouter> {
-
   final UpdateService updateService = UpdateService();
   bool _checkedUpdate = false;
 
@@ -26,8 +22,7 @@ class _AppRouterState extends ConsumerState<AppRouter> {
   void initState() {
     super.initState();
 
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkUpdate();
     });
   }
@@ -48,24 +43,12 @@ class _AppRouterState extends ConsumerState<AppRouter> {
         currentVersion,
       );
 
-      debugPrint(
-        '====================================',
-      );
-      debugPrint(
-        'Current Version : $currentVersion',
-      );
-      debugPrint(
-        'Latest Version  : ${latest.version}',
-      );
-      debugPrint(
-        'APK URL         : ${latest.apkUrl}',
-      );
-      debugPrint(
-        'Has Update      : $hasUpdate',
-      );
-      debugPrint(
-        '====================================',
-      );
+      debugPrint('====================================');
+      debugPrint('Current Version : $currentVersion');
+      debugPrint('Latest Version  : ${latest.version}');
+      debugPrint('APK URL         : ${latest.apkUrl}');
+      debugPrint('Has Update      : $hasUpdate');
+      debugPrint('====================================');
 
       if (!mounted) {
         return;
@@ -85,29 +68,19 @@ class _AppRouterState extends ConsumerState<AppRouter> {
         );
       }
     } catch (e, stackTrace) {
-      debugPrint(
-        'Check update error: $e',
-      );
+      debugPrint('Check update error: $e');
 
-      debugPrintStack(
-        stackTrace: stackTrace,
-      );
+      debugPrintStack(stackTrace: stackTrace);
     }
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
 
     return authState.when(
       loading: () {
-        return const Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(),
-          ),
-        );
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
       },
 
       error: (e, s) {

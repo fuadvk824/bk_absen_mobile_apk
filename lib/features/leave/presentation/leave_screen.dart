@@ -7,7 +7,6 @@ import 'package:bk_absen/model/leave_balance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-// import 'package:url_launcher/url_launcher.dart';
 
 import 'package:bk_absen/utils/app_colors.dart';
 
@@ -56,14 +55,6 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
       },
     );
   }
-
-  // Future<void> openFile(String url) async {
-  //   final Uri uri = Uri.parse(url);
-
-  //   if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-  //     throw Exception("Tidak bisa membuka file");
-  //   }
-  // }
 
   @override
   Widget build(BuildContext context) {

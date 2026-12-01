@@ -8,7 +8,6 @@ import 'package:bk_absen/features/leave/data/leave_repository.dart';
 
 final leaveRepositoryProvider = Provider((ref) => LeaveRepository());
 
-/// ⬇️ TARUH DI SINI
 final leaveCategoryProvider = FutureProvider<List<LeaveCategoryModel>>((
   ref,
 ) async {

@@ -125,9 +125,7 @@ class ColleagueOffdayList extends StatelessWidget {
             ),
           ),
           children: [
-            // ==========================================
-            // JADWAL LIBUR REKAN - MERAH
-            // ==========================================
+           
             if (sortedColleagues.isNotEmpty) ...[
               const _SectionTitle(
                 title: 'Jadwal Libur',
@@ -148,10 +146,7 @@ class ColleagueOffdayList extends StatelessWidget {
                 );
               }),
             ],
-
-            // ==========================================
-            // PENGAJUAN PENDING REKAN - ORANYE
-            // ==========================================
+ 
             if (sortedPending.isNotEmpty) ...[
               const SizedBox(height: 12),
               const Divider(),
@@ -180,10 +175,6 @@ class ColleagueOffdayList extends StatelessWidget {
     );
   }
 }
-
-// ==========================================
-// JUDUL BAGIAN
-// ==========================================
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
@@ -217,10 +208,6 @@ class _SectionTitle extends StatelessWidget {
     );
   }
 }
-
-// ==========================================
-// CARD JADWAL LIBUR AKTUAL - MERAH
-// ==========================================
 
 class _ColleagueCard extends StatelessWidget {
   const _ColleagueCard({
@@ -310,10 +297,6 @@ class _ColleagueCard extends StatelessWidget {
     );
   }
 }
-
-// ==========================================
-// CARD PENGAJUAN LIBUR PENDING - ORANYE
-// ==========================================
 
 class _PendingColleagueCard extends StatelessWidget {
   const _PendingColleagueCard({
@@ -456,10 +439,6 @@ class _PendingColleagueCard extends StatelessWidget {
     );
   }
 }
-
-// ==========================================
-// CHIP STATUS
-// ==========================================
 
 class _StatusChip extends StatelessWidget {
   const _StatusChip({

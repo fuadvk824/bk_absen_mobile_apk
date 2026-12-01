@@ -69,7 +69,6 @@ class _ProfileState extends ConsumerState<Profile> {
 
                     const SizedBox(height: 24),
 
-                    // Tombol Logout
                     SizedBox(
                       width: 200,
                       height: 45,

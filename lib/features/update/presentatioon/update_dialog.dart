@@ -5,7 +5,6 @@ import 'package:bk_absen/model/app_version_model.dart';
 
 class UpdateDialog extends StatefulWidget {
   final String currentVersion;
-  // final dynamic latest;
   final AppVersionModel latest;
   final UpdateService updateService;
 

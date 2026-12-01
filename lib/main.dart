@@ -21,13 +21,15 @@ void main() async {
   await TokenManager.init();
 
   await HiveService.init();
+
+  DioClient.init();
   final syncService = SyncService();
   final connectivity = ConnectivityService();
+
   connectivity.listen(() async {
     await syncService.syncPending();
   });
 
-  DioClient.init();
   runApp(const ProviderScope(child: MyApp()));
 }
 
@@ -44,12 +46,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-//1. ServerChecker
-//2. NetworkErrorHelper (hapus aja)
-//3. AttendanceNotifier
-
-// 7. Bahkan lebih baik: jangan cek message, cek status + kondisi attendance
-
-//kemungkinan gini (skenario server hidup)
-//user checkin gagal menjangkau server jadinya masuk ke data Hive
-//lalu user buka lagi mencoba krim hive ke server tapi gagal kirim dan terlanjur terhapus data hive nya

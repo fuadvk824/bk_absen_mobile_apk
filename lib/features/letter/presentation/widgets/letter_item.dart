@@ -107,8 +107,6 @@ class _LetterItemState extends State<LetterItem> {
     });
 
     try {
-      // URL yang akan digunakan untuk download.
-      // Awalnya menggunakan PDF biasa.
       String downloadUrl = oldPdfUrl;
       bool isReadPdf = widget.letter.isRead;
 
@@ -127,7 +125,6 @@ class _LetterItemState extends State<LetterItem> {
 
       final baseFileName = _generateFileName();
 
-      // Pisahkan file lokal berdasarkan status sudah dibaca.
       final fileName = isReadPdf
           ? baseFileName.replaceFirst('.pdf', '-read.pdf')
           : baseFileName;
@@ -135,9 +132,7 @@ class _LetterItemState extends State<LetterItem> {
       final filePath = '${directory.path}/$fileName';
 
       final file = File(filePath);
-
-      // Kalau PDF versi ini sudah pernah didownload,
-      // langsung buka file tersebut.
+ 
       if (await file.exists()) {
         if (!mounted) return;
 

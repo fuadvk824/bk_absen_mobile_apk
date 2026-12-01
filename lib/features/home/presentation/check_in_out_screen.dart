@@ -45,18 +45,8 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
   LatLng? userLatLng;
   bool isLoadingLocation = false;
 
-  // final store = FMTCStore('mapStore');
-
   final store = FMTCStore('mapStore');
 
-  // @override
-  // void initState() {
-  //   super.initState();
-
-  //   WidgetsBinding.instance.addPostFrameCallback((_) {
-  //     cekLokasi();
-  //   });
-  // }
   @override
   void initState() {
     super.initState();
@@ -247,19 +237,6 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
     }
   }
 
-  // bool canSubmit(CheckInOutModel? data) {
-  //   if (data?.isOff == true) return false;
-
-  //   final isCheckedIn = data?.checkIn != null && data!.checkIn!.isNotEmpty;
-  //   final isCheckedOut = data?.checkOut != null && data!.checkOut!.isNotEmpty;
-  //   final isDone = isCheckedIn && isCheckedOut;
-
-  //   return _imageFile != null &&
-  //       userLatLng != null &&
-  //       _distance != null &&
-  //       !_isSubmitLoading &&
-  //       !isDone;
-  // }
   bool canSubmit(CheckInOutModel? data, int employeeId) {
     if (data?.isOff == true) return false;
 
@@ -293,9 +270,8 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
       setState(() => _isSubmitLoading = true);
 
       try {
-        await notifier.checkIn(
+        final offline = await notifier.checkIn(
           employeeId: employeeId,
-          // imagePath: _imageFile!.path,
           imagePath: _imageFile?.path,
           lat: userLatLng!.latitude,
           lng: userLatLng!.longitude,
@@ -307,7 +283,7 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
 
         if (!mounted) return;
 
-        Navigator.pop(context, true);
+        Navigator.pop(context, offline);
       } on DioException catch (e) {
         if (!mounted) return;
 
@@ -338,7 +314,7 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
     setState(() => _isSubmitLoading = true);
 
     try {
-      final notifier = ref.read(attendanceProvider.notifier);
+      bool savedOffline = false;
 
       if (isCheckedIn) {
         if (notifier.isBeforeCheckoutTime()) {
@@ -348,13 +324,17 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
           );
 
           if (reason == null) {
-            setState(() => _isSubmitLoading = false);
+            if (mounted) {
+              setState(() {
+                _isSubmitLoading = false;
+              });
+            }
+
             return;
           }
 
-          await notifier.checkOut(
+          savedOffline = await notifier.checkOut(
             employeeId: employeeId,
-            // imagePath: _imageFile!.path,
             imagePath: _imageFile?.path,
             lat: userLatLng!.latitude,
             lng: userLatLng!.longitude,
@@ -363,9 +343,8 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
             earlyReason: reason,
           );
         } else {
-          await notifier.checkOut(
+          savedOffline = await notifier.checkOut(
             employeeId: employeeId,
-            // imagePath: _imageFile!.path,
             imagePath: _imageFile?.path,
             lat: userLatLng!.latitude,
             lng: userLatLng!.longitude,
@@ -374,9 +353,8 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
           );
         }
       } else {
-        await notifier.checkIn(
+        savedOffline = await notifier.checkIn(
           employeeId: employeeId,
-          // imagePath: _imageFile!.path,
           imagePath: _imageFile?.path,
           lat: userLatLng!.latitude,
           lng: userLatLng!.longitude,
@@ -384,8 +362,10 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
           locationStatus: _locationStatus,
         );
       }
+
       if (!mounted) return;
-      Navigator.pop(context, true);
+
+      Navigator.pop(context, savedOffline);
     } on DioException catch (e) {
       if (!mounted) return;
 
@@ -577,7 +557,6 @@ class _CheckInOutScreenState extends ConsumerState<CheckInOutScreen> {
                                 data: data,
                                 distance: _distance,
                                 locationStatus: _locationStatus,
-                                // canSubmit: canSubmit(data),
                                 canSubmit: canSubmit(data, user.employeeId),
                                 isCheckedIn: isCheckedIn,
                                 isCheckedOut: isCheckedOut,

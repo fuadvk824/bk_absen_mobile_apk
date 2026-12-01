@@ -60,24 +60,6 @@ class LeaveResponse {
     );
   }
 }
-
-// class LeaveResponse {
-//   final bool success;
-//   final List<LeaveModel> data;
-
-//   LeaveResponse({
-//     required this.success,
-//     required this.data,
-//   });
-
-//   factory LeaveResponse.fromJson(Map<String, dynamic> json) {
-//     return LeaveResponse(
-//       success: json['success'] ?? false,
-//       data: (json['data'] as List<dynamic>)
-//           .map((e) => LeaveModel.fromJson(e))
-//           .toList(),
-//     );
-//   }
-// }
+ 
 
 

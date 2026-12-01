@@ -19,7 +19,6 @@ class OffdayState {
   final bool isLoading;
   final bool isSubmitting;
 
-  // Periode libur dari backend.
   final String periodStart;
   final String periodEnd;
   final bool canSubmit;
@@ -84,10 +83,6 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
 
   static const int maxOffDays = 6;
 
-  // =========================================================
-  // LOAD JADWAL
-  // =========================================================
-
   Future<void> load({int? year}) async {
     final selectedYear = year ?? state.selectedYear;
 
@@ -121,10 +116,6 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
     await load(year: year);
   }
 
-  // =========================================================
-  // DATA HARI KERJA
-  // =========================================================
-
   List<OffdayScheduleDayModel> get allDays {
     return state.schedules.expand((schedule) => schedule.days).toList();
   }
@@ -137,12 +128,6 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
     }
   }
 
-  // =========================================================
-  // PERIODE LIBUR: DARI BACKEND
-  // period_start sampai period_end, termasuk kedua batasnya.
-  // Format tanggal: yyyy-MM-dd
-  // =========================================================
-
   bool isWithinOffdayPeriod(OffdayScheduleDayModel day) {
     final date = day.workDate;
 
@@ -153,11 +138,7 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
     return date.compareTo(state.periodStart) >= 0 &&
         date.compareTo(state.periodEnd) <= 0;
   }
-
-  // =========================================================
-  // STATUS HARI
-  // =========================================================
-
+ 
   String getDisplayStatus(OffdayScheduleDayModel day) {
     return state.selectedChanges[day.id] ?? (day.isOff ? 'libur' : 'masuk');
   }
@@ -173,10 +154,6 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
   bool isPending(OffdayScheduleDayModel day) {
     return day.hasPendingRequest;
   }
-
-  // =========================================================
-  // LIBUR REKAN KERJA
-  // =========================================================
 
   bool isColleagueOffday(String date) {
     return state.colleagueOffdays.any(
@@ -201,28 +178,16 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
     }).toList();
   }
 
-  // =========================================================
-  // KUOTA LIBUR MAKSIMAL 6 HARI
-  //
-  // Dihitung hanya dalam periode backend.
-  // Hari libur aktual dan pending tetap dihitung.
-  // Perubahan pilihan ikut diperhitungkan.
-  // =========================================================
-
   int get totalOffDays {
     return allDays.where((day) {
-      // Tanggal di luar periode tidak masuk perhitungan.
       if (!isWithinOffdayPeriod(day)) {
         return false;
       }
-
-      // Pengajuan pending tetap menggunakan kuota,
-      // walaupun status pilihan berubah.
+ 
       if (day.hasPendingRequest) {
         return true;
       }
 
-      // Gunakan status pilihan terbaru.
       return getDisplayStatus(day) == 'libur';
     }).length;
   }
@@ -232,38 +197,26 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
     return remaining < 0 ? 0 : remaining;
   }
 
-  // =========================================================
-  // VALIDASI PILIHAN TANGGAL
-  // =========================================================
-
   bool canSelectOffday(OffdayScheduleDayModel day) {
     if (!state.canSubmit) {
       return false;
     }
-    // Tanggal harus masuk periode backend.
     if (!isWithinOffdayPeriod(day)) {
       return false;
     }
 
-    // Tanggal pending tidak boleh diubah.
     if (day.hasPendingRequest) {
       return false;
     }
 
     final currentStatus = getDisplayStatus(day);
 
-    // Mengubah libur menjadi masuk tetap diperbolehkan.
     if (currentStatus == 'libur') {
       return true;
     }
 
-    // Mengubah masuk menjadi libur hanya jika kuota tersedia.
     return totalOffDays < maxOffDays;
   }
-
-  // =========================================================
-  // PILIH / BATAL PILIH TANGGAL
-  // =========================================================
 
   bool toggleDay(OffdayScheduleDayModel day) {
     if (!state.canSubmit) {
@@ -284,14 +237,12 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
 
     final newStatus = currentStatus == 'libur' ? 'masuk' : 'libur';
 
-    // Jangan sampai melebihi 6 hari libur dalam periode.
     if (newStatus == 'libur' && totalOffDays >= maxOffDays) {
       return false;
     }
 
     final changes = Map<int, String>.from(state.selectedChanges);
 
-    // Jika status kembali ke status asli, hapus perubahan.
     if (newStatus == originalStatus) {
       changes.remove(day.id);
     } else {
@@ -303,10 +254,6 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
     return true;
   }
 
-  // =========================================================
-  // RINGKASAN PERUBAHAN
-  // =========================================================
-
   bool get hasChanges {
     return state.selectedChanges.isNotEmpty;
   }
@@ -314,10 +261,6 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
   int get totalChanges {
     return state.selectedChanges.length;
   }
-
-  // =========================================================
-  // SUBMIT PENGAJUAN
-  // =========================================================
 
   Future<String> submit({required String reason}) async {
     if (!state.canSubmit) {
@@ -333,7 +276,6 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
       throw Exception('Alasan pengajuan wajib diisi.');
     }
 
-    // Validasi ulang kuota sebelum submit.
     if (totalOffDays > maxOffDays) {
       throw Exception(
         'Maksimal $maxOffDays hari libur dalam periode '
@@ -341,7 +283,6 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
       );
     }
 
-    // Pastikan semua perubahan berada di periode yang benar.
     for (final entry in state.selectedChanges.entries) {
       final day = getDay(
         allDays.firstWhere((item) => item.id == entry.key).workDate,
@@ -388,10 +329,7 @@ class OffdayNotifier extends StateNotifier<OffdayState> {
 
     await load(year: state.selectedYear);
   }
-
-  // =========================================================
-  // RESET PERUBAHAN
-  // =========================================================
+ 
   void clearChanges() {
     state = state.copyWith(selectedChanges: {});
   }

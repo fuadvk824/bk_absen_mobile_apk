@@ -59,10 +59,8 @@ class _TakePictureScreenState extends State<TakePictureScreen> {
 
     await _controller!.initialize();
 
-    // Pastikan flash SELALU mati saat kamera pertama kali dibuka
     await _controller!.setFlashMode(FlashMode.off);
 
-    // Sinkronkan state tombol
     _isFlashOn = false;
 
     if (!mounted) return;

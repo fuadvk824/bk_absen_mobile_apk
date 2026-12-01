@@ -15,7 +15,7 @@ class AttendanceRepository {
 
   Future<void> saveOfflineCheckIn({
     required int employeeId,
-     String? imagePath,
+    String? imagePath,
     required double lat,
     required double lng,
     required double distance,
@@ -41,7 +41,7 @@ class AttendanceRepository {
 
   Future<void> saveOfflineCheckOut({
     required int employeeId,
-      String? imagePath,
+    String? imagePath,
     required double lat,
     required double lng,
     required double distance,
@@ -66,21 +66,19 @@ class AttendanceRepository {
   Future<UserModel?> getUser() async {
     try {
       final res = await DioClient.dio.get('/me');
+      final data = Map<String, dynamic>.from(res.data);
 
-      await CacheService.write(
-        "home_user",
-        Map<String, dynamic>.from(res.data),
-      );
+      await CacheService.write("home_user", data);
 
-      return UserModel.fromJson(res.data);
+      return UserModel.fromJson(data);
     } catch (_) {
       final cache = CacheService.read("home_user");
 
-      if (cache != null) {
-        return UserModel.fromJson(cache);
+      if (cache == null) {
+        return null;
       }
 
-      return null;
+      return UserModel.fromJson(Map<String, dynamic>.from(cache));
     }
   }
 
@@ -98,7 +96,6 @@ class AttendanceRepository {
       final attendance = CheckInOutModel.fromJson(data);
       final attendanceDate = attendance.tanggal.toString().split(' ').first;
 
-      // Server mengembalikan attendance hari ini.
       if (attendanceDate == today) {
         await CacheService.write("attendance_today", {
           "tanggal": attendance.tanggal,
@@ -223,20 +220,15 @@ class AttendanceRepository {
       "longitude_checkin": lng,
       "distance_checkin": distance,
       "location_status": locationStatus,
+      "device": "apk-v",
     };
 
-    // if (imagePath != null && imagePath.isNotEmpty) {
-    //   final compressed = await compressImage(imagePath);
-    //   formDataMap["gambar_checkin"] = await MultipartFile.fromFile(
-    //     compressed.path,
-    //   );
-    // }
     final imagePart = await _tryPrepareImage(imagePath);
 
     if (imagePart != null) {
       formDataMap["gambar_checkin"] = imagePart;
     }
-    //____________________________________________________________
+
     if (checkinAt != null) {
       formDataMap["checkin_at"] = checkinAt.toIso8601String();
     }
@@ -245,15 +237,11 @@ class AttendanceRepository {
       formDataMap["late_reason"] = lateReason;
     }
 
-    // if (lateProof != null) {
-    //   formDataMap["late_proof"] = await MultipartFile.fromFile(lateProof.path);
-    // }
     final proofPart = await _tryPrepareProof(lateProof);
 
     if (proofPart != null) {
       formDataMap["late_proof"] = proofPart;
     }
-    //____________________________________________________________
 
     await DioClient.dio.post(
       '/checkin',
@@ -278,20 +266,14 @@ class AttendanceRepository {
       "longitude_checkout": lng,
       "distance_checkout": distance,
       "location_status": locationStatus,
+      "device": "apk-v",
     };
 
-    // if (imagePath != null && imagePath.isNotEmpty) {
-    //   final compressed = await compressImage(imagePath);
-    //   formDataMap["gambar_checkout"] = await MultipartFile.fromFile(
-    //     compressed.path,
-    //   );
-    // }
     final imagePart = await _tryPrepareImage(imagePath);
 
     if (imagePart != null) {
       formDataMap["gambar_checkout"] = imagePart;
     }
-    //______________________________________________________
 
     if (checkoutAt != null) {
       formDataMap["checkout_at"] = checkoutAt.toIso8601String();

@@ -3,6 +3,7 @@ import 'package:bk_absen/features/home/provider/attendance_provider.dart';
 import 'package:bk_absen/offline/models/offline_attendance_model.dart';
 import 'package:bk_absen/offline/provider/sync_provider.dart';
 import 'package:bk_absen/utils/app_colors.dart';
+import 'package:bk_absen/utils/sync_dialog.dart';
 import 'package:bk_absen/utils/toast_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _serverAvailable = false;
   bool _isRefreshing = false;
   bool _checkingServer = false;
+  bool _isRefreshDialogDismissed = false;
+  bool _isHolidayReminderDismissed = false;
+
 
   late final Box<OfflineAttendanceModel> _offlineBox;
 
@@ -41,15 +45,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-
       await _refreshConnectionState();
 
       if (!mounted) return;
-
       await ref.read(syncManagerProvider).sync();
 
       if (!mounted) return;
-
       await _refreshConnectionState();
     });
   }
@@ -60,16 +61,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       await _refreshConnectionState();
 
       if (!mounted) return;
-
       await ref.read(syncManagerProvider).sync();
 
       if (!mounted) return;
-
       await _refreshConnectionState();
     }
   }
 
-  /// Mengecek apakah server /health aktif.
   Future<void> _refreshConnectionState() async {
     if (_checkingServer) return;
 
@@ -98,6 +96,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return box.isNotEmpty && _serverAvailable;
   }
 
+  bool _shouldShowHolidayReminder() {
+    final day = DateTime.now().day;
+
+    return day >= 21 && day <= 24;
+  }
+
   Future<void> _handleActionTap() async {
     final notifier = ref.read(attendanceProvider.notifier);
     final state = ref.read(attendanceProvider);
@@ -122,15 +126,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       await Future.wait([Future.delayed(const Duration(milliseconds: 800))]);
 
       if (!mounted) return;
-
-      await Navigator.push<bool>(
+      final savedOffline = await Navigator.push<bool>(
         context,
         MaterialPageRoute(builder: (_) => const CheckInOutScreen()),
       );
 
       if (!mounted) return;
-
       await notifier.load();
+
+      if (!mounted) return;
+
+      if (savedOffline == true) {
+        _showOfflineSavedDialog();
+      }
     } catch (e) {
       if (mounted) {
         ToastHelper.error(context, message: 'Terjadi kesalahan: $e');
@@ -155,16 +163,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       await _refreshConnectionState();
 
       if (!mounted) return;
-
       await ref.read(syncManagerProvider).sync();
 
       if (!mounted) return;
-
       await _refreshConnectionState();
 
       if (!mounted) return;
-
-      // Pastikan data attendance ikut diperbarui
       await ref.read(attendanceProvider.notifier).load();
     } catch (e) {
       if (mounted) {
@@ -177,6 +181,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         });
       }
     }
+  }
+
+  void _showOfflineSavedDialog() {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      builder: (_) => const SyncDialog(
+        title: 'Absensi Belum Terkirim',
+        description:
+            'Absensi Anda berhasil disimpan, tetapi belum '
+            'berhasil dikirim ke server dan belum tercatat oleh HRD. '
+            'Hal ini dapat terjadi karena server tidak dapat '
+            'diakses atau koneksi internet kurang stabil.\n\n'
+            'Data absensi tetap tersimpan di perangkat '
+            'sehingga Anda tidak perlu melakukan absensi ulang. '
+            'Pastikan penyimpanan internal HP Anda memiliki '
+            'ruang yang cukup dan tidak penuh agar bisa tersimpan dimenu Queue.',
+        infoTitle: 'Informasi Sinkronisasi',
+        infoDescription:
+            'Periksa data absensi yang belum terkirim '
+            'melalui menu Queue dan lakukan sinkronisasi '
+            'kembali saat koneksi dan server tersedia.',
+      ),
+    );
   }
 
   @override
@@ -217,40 +246,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: ValueListenableBuilder<Box<OfflineAttendanceModel>>(
-          valueListenable: _offlineBox.listenable(),
-          builder: (context, box, _) {
-            final showRefreshBanner = _shouldShowRefreshBanner(box);
 
-            return RefreshIndicator(
-              onRefresh: _handleRefresh,
+      body: ValueListenableBuilder<Box<OfflineAttendanceModel>>(
+        valueListenable: _offlineBox.listenable(),
+        builder: (context, box, _) {
+          // final showHolidayReminder =
+          //     _shouldShowHolidayReminder() && !_isHolidayReminderDismissed;
+          final showHolidayReminder =
+              _shouldShowHolidayReminder() && !_isHolidayReminderDismissed;
 
-            
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                   
-                  SliverToBoxAdapter(
-                    child: HeaderSection(
-                      user: state.user,
-                      onRefresh: _handleRefresh,
-                      isRefreshing: _isRefreshing,
-                    ),
-                  ),
-
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: responsiveTopSpace,
-                        bottom: bottomSafe + 30,
+          // final showRefreshDialog =
+          //     !_isRefreshDialogDismissed && !showHolidayReminder;
+          final showRefreshDialog =
+              _shouldShowRefreshBanner(box) &&
+              !_isRefreshDialogDismissed &&
+              !showHolidayReminder;
+          
+          return Stack(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: RefreshIndicator(
+                  onRefresh: _handleRefresh,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: HeaderSection(
+                          user: state.user,
+                          onRefresh: _handleRefresh,
+                          isRefreshing: _isRefreshing,
+                        ),
                       ),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Column(
+
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            top: responsiveTopSpace,
+                            bottom: bottomSafe + 30,
+                          ),
+                          child: Column(
                             children: [
                               TimeSection(
                                 time: notifier.getShiftTime(),
@@ -272,91 +308,82 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               InfoSection(attendance: state.attendance),
                             ],
                           ),
-
-                          if (showRefreshBanner)
-                            Positioned(
-                              top: -responsiveTopSpace,
-                              left: 0,
-                              right: 0,
-                              child: _RefreshBanner(onRefresh: _handleRefresh),
-                            ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _RefreshBanner extends StatelessWidget {
-  final Future<void> Function() onRefresh;
-
-  const _RefreshBanner({required this.onRefresh});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: 0.18),
-      child: InkWell(
-        onTap: onRefresh,
-        child: Container(
-          width: double.infinity,
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: const BoxDecoration(color: Color(0xFFFFF3CD)),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.sync_rounded,
-                size: 18,
-                color: Color(0xFF856404),
-              ),
-
-              const SizedBox(width: 8),
-
-              const Flexible(
-                child: Text(
-                  'Mohon refresh untuk menyinkronkan data',
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: Color(0xFF856404),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    ],
                   ),
                 ),
               ),
 
-              const SizedBox(width: 8),
-
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF856404).withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(8),
+              if (showRefreshDialog) ...[
+                Positioned.fill(
+                  child: Container(color: Colors.black.withValues(alpha: 0.55)),
                 ),
-                child: const Text(
-                  'Refresh',
-                  style: TextStyle(
-                    color: Color(0xFF856404),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+
+                Positioned.fill(
+                  child: SyncDialog(
+                    title: 'Sinkronisasi Diperlukan',
+                    description:
+                        'Absensi Anda sebelumnya tersimpan di perangkat ini '
+                        'karena server sedang tidak dapat diakses.\n\n'
+                        'Saat ini koneksi ke server sudah kembali. '
+                        'Silakan lakukan sinkronisasi agar data absensi '
+                        'Anda terkirim ke server dan terbaca oleh HRD.',
+                    infoTitle: 'Informasi Data Absensi',
+                    infoDescription:
+                        'Silakan periksa menu Queue untuk mengetahui '
+                        'apakah masih ada data absensi yang tersimpan '
+                        'di perangkat dan belum terkirim ke server.',
+                    isRefreshing: _isRefreshing,
+                    onClose: () {
+                      setState(() {
+                        _isRefreshDialogDismissed = true;
+                      });
+                    },
+                    onRefresh: () async {
+                      await _handleRefresh();
+
+                      if (!mounted) return;
+
+                      setState(() {
+                        _isRefreshDialogDismissed = true;
+                      });
+                    },
                   ),
                 ),
-              ),
+              ],
+              if (showHolidayReminder) ...[
+                Positioned.fill(
+                  child: Container(color: Colors.black.withValues(alpha: 0.55)),
+                ),
+
+                Positioned.fill(
+                  child: SyncDialog(
+                    title: 'Pengingat Pengajuan Hari Libur',
+                    description:
+                        'Kami mengingatkan Anda untuk segera '
+                        'melakukan pengajuan hari libur melalui '
+                        'menu Kategori pada bagian Jadwal Libur.\n\n'
+                        'Pastikan pengajuan hari libur Anda sudah '
+                        'dilakukan sebelum batas waktu yang ditentukan.',
+                    infoTitle: 'Batas Waktu Pengajuan',
+                    infoDescription:
+                        'Pengajuan hari libur paling lambat dilakukan '
+                        'pada tanggal 24 setiap bulannya.\n\n'
+                        'Mohon segera lakukan pengajuan agar jadwal '
+                        'hari libur Anda dapat diproses tepat waktu.',
+                    onClose: () {
+                      setState(() {
+                        _isHolidayReminderDismissed = true;
+                      });
+                    },
+                  ),
+                ),
+              ],
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 }
- 

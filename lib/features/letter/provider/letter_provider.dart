@@ -65,7 +65,6 @@ class LetterNotifier extends StateNotifier<LetterState> {
 
       return pdfUrl;
     } catch (e) {
-      // debugPrint('Gagal menandai surat sebagai dibaca: $e');
       return null;
     }
   }

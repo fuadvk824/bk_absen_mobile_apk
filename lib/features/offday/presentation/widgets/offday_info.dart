@@ -29,7 +29,6 @@ class _OffdayInfoState extends State<OffdayInfo> {
       builder: (overlayContext) {
         return Stack(
           children: [
-            // Tutup informasi ketika area di luar diketuk.
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
@@ -37,7 +36,6 @@ class _OffdayInfoState extends State<OffdayInfo> {
               ),
             ),
 
-            // Kotak informasi tepat di bawah ikon.
             Positioned(
               top: position.dy + size.height + 8,
               right: 12,

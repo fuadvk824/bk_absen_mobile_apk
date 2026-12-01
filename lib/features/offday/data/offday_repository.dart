@@ -64,11 +64,6 @@ class OffdayRepository {
               )
               .toList();
 
-      // return OffdayResponse(
-      //   data: data,
-      //   colleagueOffdays: colleagueOffdays,
-      //   colleaguePendingRequests: colleaguePendingRequests,
-      // );
       return OffdayResponse(
         data: data,
         colleagueOffdays: colleagueOffdays,
@@ -84,7 +79,6 @@ class OffdayRepository {
     }
   }
 
-  /// Submit pengajuan perubahan jadwal
   Future<OffdayRequestResponse> submitOffday({
     required String reason,
     required List<Map<String, dynamic>> changes,

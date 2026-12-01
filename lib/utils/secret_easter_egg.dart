@@ -64,7 +64,6 @@ class _SecretDialogState extends State<_SecretDialog> {
 
   Future<void> _reportEasterEggViewed() async {
     try {
-      // Ambil versi terbaru dari backend
       final versionResponse = await DioClient.dio.get('/app-version');
 
       final versionData = versionResponse.data;
@@ -75,7 +74,6 @@ class _SecretDialogState extends State<_SecretDialog> {
         return;
       }
 
-      // Laporkan Easter Egg dengan versi aplikasi dari backend
       final response = await DioClient.dio.post(
         '/easter-egg/viewed',
         data: {'app_version': appVersion, 'platform': 'apk'},

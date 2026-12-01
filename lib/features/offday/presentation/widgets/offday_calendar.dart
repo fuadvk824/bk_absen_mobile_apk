@@ -121,7 +121,6 @@ class OffdayCalendar extends StatelessWidget {
       return;
     }
 
-    // Pengajuan baru hanya bisa dilakukan tanggal 21-24.
     if (!state.canSubmit) {
       ToastHelper.info(
         context,
@@ -131,7 +130,6 @@ class OffdayCalendar extends StatelessWidget {
 
       return;
     }
-    // Cek batas maksimal 6 hari libur.
     if (!notifier.canSelectOffday(day)) {
       ToastHelper.warning(
         context,

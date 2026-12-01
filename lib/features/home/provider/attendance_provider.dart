@@ -55,7 +55,6 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
   }
 
   CheckInOutModel? _getValidLocalAttendance() {
-    // Prioritas pertama: data yang masih ada di Riverpod.
     final current = state.attendance;
 
     if (current != null &&
@@ -66,7 +65,6 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       return current;
     }
 
-    // Prioritas kedua: cache lokal.
     final cache = CacheService.read('attendance_today');
     if (cache == null) return null;
 
@@ -92,8 +90,6 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
   ) {
     final today = _todayString();
 
-    // Server mengembalikan data bukan hari ini.
-    // Jangan gunakan check-in/check-out lama.
     if (_attendanceDate(serverAttendance) != today) {
       if (localAttendance != null &&
           _attendanceDate(localAttendance) == today &&
@@ -123,20 +119,16 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
         limitLate: serverAttendance.limitLate,
       );
     }
-     // Status cuti/libur dari server harus mengalahkan check-in lokal.
     if (serverAttendance.isLeave || serverAttendance.isOff) {
       return serverAttendance;
     }
 
-    // Server adalah data hari ini dan sudah punya check-in.
     if (serverAttendance.checkIn != null &&
         serverAttendance.checkIn!.isNotEmpty) {
       return serverAttendance;
     }
 
-    // Server hari ini tetapi check-in kosong.
-    // Jika local punya check-in hari ini, pertahankan.
-     if (localAttendance != null &&
+    if (localAttendance != null &&
         _attendanceDate(localAttendance) == today &&
         localAttendance.checkIn != null &&
         localAttendance.checkIn!.isNotEmpty) {
@@ -169,21 +161,17 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       if (serverAttendance != null) {
         finalAttendance = _mergeAttendance(serverAttendance, localAttendance);
 
-        // Simpan hasil akhir, termasuk check-in lokal yang
-        // dipertahankan ketika server mengembalikan checkIn null.
         await CacheService.write('attendance_today', {
           'tanggal': finalAttendance.tanggal,
           'check_in': finalAttendance.checkIn,
           'check_out': finalAttendance.checkOut,
           'total_waktu': finalAttendance.totalWaktu,
           'is_off': finalAttendance.isOff,
-             'is_leave': finalAttendance.isLeave,
+          'is_leave': finalAttendance.isLeave,
           'has_shift': finalAttendance.hasShift,
           'limit_late': finalAttendance.limitLate,
         });
       } else {
-        // Jika server tidak memberikan attendance,
-        // jangan menghilangkan data lokal hari ini.
         finalAttendance = localAttendance;
       }
 
@@ -193,8 +181,6 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
         isLoading: false,
       );
     } catch (e) {
-      // Kalau terjadi error, tetap gunakan attendance lokal
-      // yang valid untuk hari ini.
       state = state.copyWith(attendance: localAttendance, isLoading: false);
     }
   }
@@ -213,8 +199,6 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
   Future<bool> _shouldSaveOffline(DioException e) async {
     final statusCode = e.response?.statusCode;
 
-    // Error validasi / autentikasi / bisnis dari Laravel.
-    // Tidak boleh masuk Hive.
     if (statusCode == 400 ||
         statusCode == 401 ||
         statusCode == 403 ||
@@ -222,12 +206,10 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       return false;
     }
 
-    // Ngrok tunnel offline.
     final isNgrokOffline =
         statusCode == 404 &&
         e.response?.headers.value('ngrok-error-code') == 'ERR_NGROK_3200';
 
-    // Error server atau gateway yang perlu dicek.
     final shouldCheckHealth =
         statusCode == 500 ||
         statusCode == 502 ||
@@ -235,13 +217,10 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
         statusCode == 504 ||
         isNgrokOffline;
 
-    // Ada response, tetapi bukan error yang kita kenali.
-    // Jangan langsung menganggap offline.
     if (e.response != null && !shouldCheckHealth) {
       return false;
     }
 
-    // Tidak ada response: hanya cek untuk error koneksi/timeout.
     final isNetworkError =
         e.type == DioExceptionType.connectionError ||
         e.type == DioExceptionType.connectionTimeout ||
@@ -252,13 +231,11 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       return false;
     }
 
-    // Cek apakah Laravel masih bisa diakses.
     final serverAlive = await ServerChecker.isAlive();
-
-    // Laravel hidup -> jangan Hive.
-    // Laravel tidak terjangkau -> boleh Hive.
+ 
     return !serverAlive;
   }
+
 
   Future<void> _updateAttendanceAfterCheckOut() async {
     final now = DateTime.now();
@@ -299,7 +276,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       checkOut: checkoutTime,
       totalWaktu: current?.totalWaktu,
       isOff: current?.isOff ?? false,
-        isLeave: current?.isLeave ?? false,
+      isLeave: current?.isLeave ?? false,
       hasShift: current?.hasShift ?? true,
       limitLate: current?.limitLate,
     );
@@ -310,7 +287,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       "check_out": attendance.checkOut,
       "total_waktu": attendance.totalWaktu,
       "is_off": attendance.isOff,
-       "is_leave": attendance.isLeave,
+      "is_leave": attendance.isLeave,
       "has_shift": attendance.hasShift,
       "limit_late": attendance.limitLate,
     });
@@ -339,7 +316,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       checkOut: null,
       totalWaktu: null,
       isOff: false,
-        isLeave: false,
+      isLeave: false,
       hasShift: true,
       limitLate: state.attendance?.limitLate,
     );
@@ -350,7 +327,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       "check_out": attendance.checkOut,
       "total_waktu": attendance.totalWaktu,
       "is_off": attendance.isOff,
-       "is_leave": attendance.isLeave,
+      "is_leave": attendance.isLeave,
       "has_shift": attendance.hasShift,
       "limit_late": attendance.limitLate,
     });
@@ -358,9 +335,8 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
     state = state.copyWith(attendance: attendance);
   }
 
-  Future<void> checkIn({
+  Future<bool> checkIn({
     required int employeeId,
-    // required String imagePath,
     String? imagePath,
     required double lat,
     required double lng,
@@ -372,10 +348,10 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
     if (isAfterShiftCheckoutTime()) {
       throw Exception('Tidak bisa check-in setelah jam kerja berakhir');
     }
+
     try {
       await repo.checkIn(
         employeeId: employeeId,
-        // imagePath: imagePath,
         imagePath: imagePath,
         lat: lat,
         lng: lng,
@@ -386,15 +362,17 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       );
 
       await _updateAttendanceAfterCheckIn();
+
+      return false;
     } on DioException catch (e) {
       final shouldSave = await _shouldSaveOffline(e);
+
       if (!shouldSave) {
         rethrow;
       }
 
       await repo.saveOfflineCheckIn(
         employeeId: employeeId,
-        // imagePath: imagePath,
         imagePath: imagePath,
         lat: lat,
         lng: lng,
@@ -405,13 +383,13 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       );
 
       await _updateAttendanceAfterCheckIn();
-      return;
+
+      return true;
     }
   }
 
-  Future<void> checkOut({
+  Future<bool> checkOut({
     required int employeeId,
-    // required String imagePath,
     String? imagePath,
     required double lat,
     required double lng,
@@ -426,7 +404,6 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
     try {
       await repo.checkOut(
         employeeId: employeeId,
-        // imagePath: imagePath,
         imagePath: imagePath,
         lat: lat,
         lng: lng,
@@ -436,15 +413,17 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       );
 
       await _updateAttendanceAfterCheckOut();
+
+      return false;
     } on DioException catch (e) {
       final shouldSave = await _shouldSaveOffline(e);
+
       if (!shouldSave) {
         rethrow;
       }
 
       await repo.saveOfflineCheckOut(
         employeeId: employeeId,
-        // imagePath: imagePath,
         imagePath: imagePath,
         lat: lat,
         lng: lng,
@@ -455,7 +434,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
 
       await _updateAttendanceAfterCheckOut();
 
-      return;
+      return true;
     }
   }
 
@@ -534,7 +513,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
     if (attendanceDate != today) {
       return "Check In";
     }
-    
+
     if (data.isLeave) {
       return "Cuti";
     }
@@ -580,7 +559,6 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
 
     final now = DateTime.now();
 
-    // Jadwal masuk
     final checkInSchedule = DateTime(
       now.year,
       now.month,

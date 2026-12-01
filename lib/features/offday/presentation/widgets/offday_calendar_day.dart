@@ -71,7 +71,6 @@ class OffdayCalendarDay extends StatelessWidget {
     }  
     return Center(
       child: Container(
-        // Perkecil ukuran lingkaran.
         width: 34,
         height: 34,
         decoration: BoxDecoration(
@@ -117,7 +116,6 @@ class _DualBorderPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
 
-    // Border lebih kecil dan tipis.
     final radius = (size.shortestSide / 2) - 1.5;
 
     final firstPaint = Paint()
@@ -130,7 +128,6 @@ class _DualBorderPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
-    // Setengah lingkaran merah.
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
       -1.5708,
@@ -139,7 +136,6 @@ class _DualBorderPainter extends CustomPainter {
       firstPaint,
     );
 
-    // Setengah lingkaran oranye.
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
       1.5708,
