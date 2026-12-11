@@ -1,4 +1,3 @@
-
 class CheckInOutModel {
   final String tanggal;
   final String? checkIn;
@@ -8,6 +7,7 @@ class CheckInOutModel {
   final bool isLeave;
   final String? limitLate;
   final bool hasShift;
+  final bool isScheduleReady;
 
   CheckInOutModel({
     required this.tanggal,
@@ -18,6 +18,7 @@ class CheckInOutModel {
     this.isLeave = false,
     this.limitLate,
     this.hasShift = false,
+    this.isScheduleReady = false,
   });
 
   factory CheckInOutModel.fromJson(Map<String, dynamic> json) {
@@ -30,9 +31,10 @@ class CheckInOutModel {
       isLeave: json['is_leave'] ?? false,
       limitLate: json['limit_late'],
       hasShift: json['has_shift'] ?? false,
+      isScheduleReady: json['is_schedule_ready'] ?? false,
     );
   }
-  
+
   Map<String, dynamic> toJson() {
     return {
       'tanggal': tanggal,
@@ -43,8 +45,7 @@ class CheckInOutModel {
       'is_leave': isLeave,
       'limit_late': limitLate,
       'has_shift': hasShift,
+      'is_schedule_ready': isScheduleReady,
     };
   }
 }
-
- 

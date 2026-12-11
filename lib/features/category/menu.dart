@@ -1,9 +1,11 @@
 import 'package:bk_absen/features/category/payroll.dart';
 import 'package:bk_absen/features/leave/presentation/leave_screen.dart';
 import 'package:bk_absen/features/letter/presentation/letter_screen.dart';
+import 'package:bk_absen/features/letter/provider/letter_provider.dart';
 import 'package:bk_absen/features/offday/presentation/offday_screen.dart';
 import 'package:bk_absen/features/overtime/presentation/overtime_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:bk_absen/utils/app_colors.dart';
@@ -16,7 +18,7 @@ class MenuItem {
   const MenuItem({required this.title, required this.icon, required this.page});
 }
 
-class Menu extends StatelessWidget {
+class Menu extends ConsumerWidget {
   const Menu({super.key});
 
   static const List<MenuItem> menus = [
@@ -36,7 +38,7 @@ class Menu extends StatelessWidget {
       page: OffdayScreen(title: 'Jadwal Libur'),
     ),
     MenuItem(
-      title: "SP",
+      title: "Surat",
       icon: LucideIcons.mailWarning,
       page: LetterScreen(title: 'SP'),
     ),
@@ -49,7 +51,7 @@ class Menu extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -89,14 +91,66 @@ class Menu extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          height: 60,
-                          width: 60,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(menu.icon, color: Colors.white, size: 28),
+                        Builder(
+                          builder: (context) {
+                            final unreadCount = menu.title == 'Surat'
+                                ? ref.watch(letterProvider).unreadCount
+                                : 0;
+
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  height: 60,
+                                  width: 60,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    menu.icon,
+                                    color: Colors.white,
+                                    size: 28,
+                                  ),
+                                ),
+
+                                if (unreadCount > 0)
+                                  Positioned(
+                                    top: -9,
+                                    right: -9,
+                                    child: Container(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 23,
+                                        minHeight: 23,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red,
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        unreadCount > 99
+                                            ? '99+'
+                                            : '$unreadCount',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
 
                         const SizedBox(height: 8),

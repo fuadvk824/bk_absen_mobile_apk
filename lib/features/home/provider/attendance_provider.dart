@@ -106,6 +106,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
           isLeave: localAttendance.isLeave,
           hasShift: localAttendance.hasShift,
           limitLate: localAttendance.limitLate,
+          isScheduleReady: serverAttendance.isScheduleReady,
         );
       }
       return CheckInOutModel(
@@ -117,6 +118,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
         isLeave: serverAttendance.isLeave,
         hasShift: serverAttendance.hasShift,
         limitLate: serverAttendance.limitLate,
+        isScheduleReady: serverAttendance.isScheduleReady,
       );
     }
     if (serverAttendance.isLeave || serverAttendance.isOff) {
@@ -141,6 +143,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
         isLeave: serverAttendance.isLeave,
         hasShift: serverAttendance.hasShift,
         limitLate: serverAttendance.limitLate,
+        isScheduleReady: serverAttendance.isScheduleReady,
       );
     }
 
@@ -170,6 +173,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
           'is_leave': finalAttendance.isLeave,
           'has_shift': finalAttendance.hasShift,
           'limit_late': finalAttendance.limitLate,
+          'is_schedule_ready': finalAttendance.isScheduleReady,
         });
       } else {
         finalAttendance = localAttendance;
@@ -232,10 +236,9 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
     }
 
     final serverAlive = await ServerChecker.isAlive();
- 
+
     return !serverAlive;
   }
-
 
   Future<void> _updateAttendanceAfterCheckOut() async {
     final now = DateTime.now();
@@ -279,6 +282,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       isLeave: current?.isLeave ?? false,
       hasShift: current?.hasShift ?? true,
       limitLate: current?.limitLate,
+      isScheduleReady: current?.isScheduleReady ?? false,
     );
 
     await CacheService.write("attendance_today", {
@@ -290,6 +294,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       "is_leave": attendance.isLeave,
       "has_shift": attendance.hasShift,
       "limit_late": attendance.limitLate,
+      "is_schedule_ready": attendance.isScheduleReady,
     });
 
     state = state.copyWith(attendance: attendance);
@@ -319,6 +324,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       isLeave: false,
       hasShift: true,
       limitLate: state.attendance?.limitLate,
+      isScheduleReady: state.attendance?.isScheduleReady ?? false,
     );
 
     await CacheService.write("attendance_today", {
@@ -330,6 +336,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       "is_leave": attendance.isLeave,
       "has_shift": attendance.hasShift,
       "limit_late": attendance.limitLate,
+      "is_schedule_ready": attendance.isScheduleReady,
     });
 
     state = state.copyWith(attendance: attendance);
@@ -468,20 +475,24 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
     final user = state.user;
     final data = state.attendance;
 
-    if (data?.isLeave == true) {
-      return "Hari ini cuti";
+    if (data == null || !data.isScheduleReady) {
+      return "Belum Mengajukan Jadwal Libur";
     }
 
-    if (data?.isOff == true) {
-      return "Hari ini libur";
+    if (data.isLeave == true) {
+      return "Hari Ini Cuti";
     }
 
-    if (data?.hasShift == false) {
+    if (data.isOff == true) {
+      return "Hari Ini Libur";
+    }
+
+    if (data.hasShift == false) {
       return "Tidak Ada Shift";
     }
 
-    final checkIn = data?.checkIn;
-    final checkOut = data?.checkOut;
+    final checkIn = data.checkIn;
+    final checkOut = data.checkOut;
 
     if (checkIn == null || checkIn.isEmpty) {
       return user?.checkInTime ?? "Tidak ada shift";

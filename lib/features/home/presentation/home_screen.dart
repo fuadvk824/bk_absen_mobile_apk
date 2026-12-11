@@ -1,5 +1,6 @@
 import 'package:bk_absen/core/network/server_checker.dart';
 import 'package:bk_absen/features/home/provider/attendance_provider.dart';
+import 'package:bk_absen/features/notification/provider/notification_provider.dart';
 import 'package:bk_absen/offline/models/offline_attendance_model.dart';
 import 'package:bk_absen/offline/provider/sync_provider.dart';
 import 'package:bk_absen/utils/app_colors.dart';
@@ -31,7 +32,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _checkingServer = false;
   bool _isRefreshDialogDismissed = false;
   bool _isHolidayReminderDismissed = false;
-
 
   late final Box<OfflineAttendanceModel> _offlineBox;
 
@@ -65,6 +65,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
       if (!mounted) return;
       await _refreshConnectionState();
+
+      if (!mounted) return;
+      ref.invalidate(unreadCountProvider);
     }
   }
 
@@ -170,6 +173,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
       if (!mounted) return;
       await ref.read(attendanceProvider.notifier).load();
+
+      if (!mounted) return;
+      ref.invalidate(unreadCountProvider);
     } catch (e) {
       if (mounted) {
         ToastHelper.error(context, message: 'Gagal melakukan sinkronisasi: $e');
@@ -226,6 +232,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     final isOff = state.attendance?.isOff ?? false;
     final hasShift = state.attendance?.hasShift ?? true;
+    final isScheduleReady = state.attendance?.isScheduleReady ?? false;
 
     final date = DateFormat(
       'EEEE, dd MMMM yyyy',
@@ -250,18 +257,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       body: ValueListenableBuilder<Box<OfflineAttendanceModel>>(
         valueListenable: _offlineBox.listenable(),
         builder: (context, box, _) {
-          // final showHolidayReminder =
-          //     _shouldShowHolidayReminder() && !_isHolidayReminderDismissed;
           final showHolidayReminder =
               _shouldShowHolidayReminder() && !_isHolidayReminderDismissed;
 
-          // final showRefreshDialog =
-          //     !_isRefreshDialogDismissed && !showHolidayReminder;
           final showRefreshDialog =
               _shouldShowRefreshBanner(box) &&
               !_isRefreshDialogDismissed &&
               !showHolidayReminder;
-          
+
           return Stack(
             children: [
               SafeArea(
@@ -272,11 +275,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
-                        child: HeaderSection(
-                          user: state.user,
-                          onRefresh: _handleRefresh,
-                          isRefreshing: _isRefreshing,
-                        ),
+                        child: HeaderSection(user: state.user!),
                       ),
 
                       SliverFillRemaining(
@@ -298,7 +297,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               ActionButtonSection(
                                 label: notifier.getButton(),
                                 isLoading: isPreparing,
-                                onTap: (isOff || !hasShift)
+                                onTap: (isOff || !hasShift || !isScheduleReady)
                                     ? null
                                     : _handleActionTap,
                               ),

@@ -1,22 +1,50 @@
+
 import 'package:bk_absen/core/network/dio_client.dart';
 import 'package:bk_absen/model/notification_model.dart';
 import 'package:dio/dio.dart';
 
+class NotificationPageResult {
+  final List<NotificationItem> items;
+  final int currentPage;
+  final int lastPage;
+
+  const NotificationPageResult({
+    required this.items,
+    required this.currentPage,
+    required this.lastPage,
+  });
+
+  bool get hasMore => currentPage < lastPage;
+}
+
 class NotificationRepository {
-  Future<List<NotificationItem>> fetch({int perPage = 50}) async {
+  Future<NotificationPageResult> fetch({
+    int page = 1,
+    int perPage = 15,
+  }) async {
     try {
       final res = await DioClient.dio.get(
         '/notifications',
-        queryParameters: {'perPage': perPage},
+        queryParameters: {
+          'page': page,
+          'perPage': perPage,
+        },
       );
 
       final List data = res.data['data'];
+      final meta = res.data['meta'];
 
-      return data
-          .map(
-            (item) => NotificationItem.fromJson(item as Map<String, dynamic>),
-          )
-          .toList();
+      return NotificationPageResult(
+        items: data
+            .map(
+              (item) => NotificationItem.fromJson(
+                item as Map<String, dynamic>,
+              ),
+            )
+            .toList(),
+        currentPage: meta['current_page'] ?? page,
+        lastPage: meta['last_page'] ?? page,
+      );
     } on DioException catch (e) {
       _handleError(e);
     }

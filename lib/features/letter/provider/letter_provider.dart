@@ -11,6 +11,7 @@ class LetterState {
   final bool isLoading;
 
   LetterState({this.data = const [], this.isLoading = false});
+  int get unreadCount => data.where((letter) => !letter.isRead).length;
 
   LetterState copyWith({List<LetterModel>? data, bool? isLoading}) {
     return LetterState(
@@ -18,6 +19,7 @@ class LetterState {
       isLoading: isLoading ?? this.isLoading,
     );
   }
+  
 }
 
 final letterProvider = StateNotifierProvider<LetterNotifier, LetterState>(

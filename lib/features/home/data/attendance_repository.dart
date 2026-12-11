@@ -106,6 +106,7 @@ class AttendanceRepository {
           "is_leave": attendance.isLeave,
           "has_shift": attendance.hasShift,
           "limit_late": attendance.limitLate,
+          "is_schedule_ready": attendance.isScheduleReady,
         });
 
         return attendance;
@@ -120,6 +121,7 @@ class AttendanceRepository {
         isLeave: attendance.isLeave,
         hasShift: attendance.hasShift,
         limitLate: attendance.limitLate,
+        isScheduleReady: attendance.isScheduleReady,
       );
     } catch (e) {
       final cache = CacheService.read("attendance_today");
@@ -141,6 +143,7 @@ class AttendanceRepository {
           isLeave: false,
           hasShift: cacheMap['has_shift'] ?? true,
           limitLate: null,
+          isScheduleReady: cacheMap['is_schedule_ready'] ?? false,
         );
       }
 
